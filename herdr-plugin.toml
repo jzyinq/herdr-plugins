@@ -1,0 +1,17 @@
+id = "local.pane-restore"
+name = "Pane Restore"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Restarts configured commands in labelled panes after a Herdr restart"
+platforms = ["linux", "macos"]
+
+# One-shot per Herdr start; start.sh detaches the worker so the hook returns at once.
+[[startup]]
+command = ["sh", "start.sh"]
+
+[[actions]]
+id = "restore"
+title = "Restore pane processes"
+description = "Start configured commands in labelled panes whose shell is idle"
+contexts = ["workspace", "global"]
+command = ["sh", "start.sh", "10"]
