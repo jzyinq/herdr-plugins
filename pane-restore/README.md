@@ -19,6 +19,14 @@ It retries for up to 90 seconds while panes are being restored.
 
 ## Configure
 
+The config lives outside the plugin, in Herdr's per-plugin config dir, so
+plugin updates never overwrite it:
+
+```sh
+cfg=$(herdr plugin config-dir local.pane-restore)
+mkdir -p "$cfg" && cp panes.conf.example "$cfg/panes.conf"
+```
+
 `panes.conf`, one pane per line:
 
 ```
@@ -37,7 +45,8 @@ herdr pane rename <pane_id> <label>
 ## Install
 
 ```sh
-herdr plugin link /path/to/herdr-pane-restore
+herdr plugin install jzyinq/herdr-plugins/pane-restore   # or, for development:
+herdr plugin link /path/to/herdr-plugins/pane-restore
 ```
 
 Optional key binding in `~/.config/herdr/config.toml` to run it on demand:
@@ -53,3 +62,4 @@ description = "restore pane processes"
 Log: `~/.local/state/herdr/plugins/local.pane-restore/restore.log`
 
 Manual run with a custom timeout and config: `bash restore.sh 20 path/to/panes.conf`
+(without a path it reads `panes.conf` from the config dir).

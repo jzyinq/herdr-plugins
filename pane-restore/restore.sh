@@ -10,11 +10,13 @@
 set -u
 
 timeout=${1:-90}
-conf=${2:-$(dirname "$0")/panes.conf}
 herdr=${HERDR_BIN_PATH:-herdr}
+conf=${2:-${HERDR_PLUGIN_CONFIG_DIR:-$("$herdr" plugin config-dir local.pane-restore 2>/dev/null)}/panes.conf}
 
 log() { printf '%s [pane-restore] %s\n' "$(date '+%F %T')" "$*"; }
 trim() { local s=$1; s=${s#"${s%%[![:space:]]*}"}; printf '%s' "${s%"${s##*[![:space:]]}"}"; }
+
+[[ -r $conf ]] || { log "no config at $conf (copy panes.conf.example there)"; exit 0; }
 
 declare -a labels procs cmds
 while IFS='|' read -r label proc cmd; do

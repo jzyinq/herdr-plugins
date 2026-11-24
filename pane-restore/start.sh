@@ -15,6 +15,11 @@ if [ -f "$state_dir/pid" ]; then
     fi
 fi
 
-nohup bash "$plugin_dir/restore.sh" "${1:-90}" "${2:-$plugin_dir/panes.conf}" \
+# panes.conf lives in Herdr's per-plugin config dir, not in the plugin checkout,
+# so plugin updates never overwrite it.
+config_dir=${HERDR_PLUGIN_CONFIG_DIR:-$(herdr plugin config-dir local.pane-restore 2>/dev/null || true)}
+conf=${2:-$config_dir/panes.conf}
+
+nohup bash "$plugin_dir/restore.sh" "${1:-90}" "$conf" \
     </dev/null >>"$state_dir/restore.log" 2>&1 &
 printf '%s\n' "$!" >"$state_dir/pid"
