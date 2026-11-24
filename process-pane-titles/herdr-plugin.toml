@@ -1,0 +1,25 @@
+id = "local.process-pane-titles"
+name = "Process Tab Titles"
+version = "0.1.1"
+min_herdr_version = "0.7.0"
+description = "Automatically labels tabs with the focused pane's process name"
+platforms = ["linux", "macos"]
+
+[[startup]]
+command = ["sh", "start.sh"]
+
+[[events]]
+on = "tab.created"
+command = ["sh", "refresh.sh"]
+
+[[events]]
+on = "pane.focused"
+command = ["sh", "refresh.sh"]
+
+[[events]]
+on = "pane.moved"
+command = ["sh", "refresh.sh"]
+
+[[events]]
+on = "tab.closed"
+command = ["sh", "refresh.sh"]
