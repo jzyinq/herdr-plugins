@@ -1,6 +1,7 @@
 # Herdr Project Picker
 
-A popup with a fuzzy list of project directories, newest first.
+A popup with a fuzzy list of project directories: favorites (★) first, then
+the rest, each group newest first.
 
 | Key | In the project list | In the file list |
 |---|---|---|
@@ -8,6 +9,7 @@ A popup with a fuzzy list of project directories, newest first.
 | `ctrl-o` | Open a new tab in the project, in the current workspace | File: new tab in the project with the file open in the editor. Directory: new tab in it |
 | `alt-o` | Like `ctrl-o`, but first pick where: an open workspace (new tab there) or a new workspace named after the project directory | Same |
 | `tab` | Switch to the files inside the project | |
+| `ctrl-f` | Toggle the project as a favorite | |
 | `esc` | Close | Back to the project list |
 
 ## Requirements
@@ -49,6 +51,9 @@ mkdir -p "$cfg" && cp dirs.conf.example "$cfg/dirs.conf"
 
 One glob per line; every directory it matches is listed. A leading `~` is your
 home directory.
+
+Favorites are kept in `favorites` in the same directory, one absolute path per
+line.
 
 Bind a key in Herdr's `config.toml`, then run `herdr server reload-config`:
 

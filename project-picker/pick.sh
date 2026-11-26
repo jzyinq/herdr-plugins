@@ -7,11 +7,15 @@
 #   tab     pick a file or directory inside it instead; the same keys then
 #           apply to that entry (a file opens in $EDITOR, default nvim, with
 #           the project as working directory), esc goes back
-# `pick.sh --list` only prints the candidates (newest first).
+#   ctrl-f  toggle it as a favorite; favorites are listed first
+# `pick.sh --list` only prints the candidates.
 set -eu
 
 herdr=${HERDR_BIN_PATH:-herdr}
-conf=${HERDR_PLUGIN_CONFIG_DIR:-}/dirs.conf
+cfg=${HERDR_PLUGIN_CONFIG_DIR:-$HOME/.config/herdr/plugins/config/local.project-picker}
+conf=$cfg/dirs.conf
+favs=$cfg/favorites # absolute paths, one per line
+self=$(cd "$(dirname "$0")" && pwd)/pick.sh
 
 # One glob per line; every matching directory is a candidate.
 patterns() {
@@ -37,9 +41,38 @@ list() {
   done
   IFS=$old_ifs
   [ $# -gt 0 ] || return 0
-  # Newest first, like `ls -t`; a directory matched twice is listed once.
-  ls -1dt -- "$@" | awk -v home="$HOME" '
-    !seen[$0]++ { if (index($0, home "/") == 1) $0 = "~" substr($0, length(home) + 1); print }'
+  # "mark<TAB>path" per line. Favorites first, then the rest, each group
+  # newest first like `ls -t`; a directory matched twice is listed once.
+  ls -1dt -- "$@" | awk -v home="$HOME" -v favs="$favs" '
+    BEGIN { while ((getline line < favs) > 0) fav[line] = 1 }
+    seen[$0]++ { next }
+    {
+      shown = $0
+      if (index($0, home "/") == 1) shown = "~" substr($0, length(home) + 1)
+      if ($0 in fav) print "★\t" shown
+      else rest[n++] = " \t" shown
+    }
+    END { for (i = 0; i < n; i++) print rest[i] }'
+}
+
+# Absolute path of a listed directory.
+expand() {
+  case $1 in
+    '~'/*) printf '%s\n' "$HOME${1#'~'}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+toggle_favorite() {
+  dir=$(expand "$1")
+  mkdir -p "$cfg"
+  touch "$favs"
+  if grep -Fxq -- "$dir" "$favs"; then
+    grep -Fxv -- "$dir" "$favs" >"$favs.tmp" || true
+    mv "$favs.tmp" "$favs"
+  else
+    printf '%s\n' "$dir" >>"$favs"
+  fi
 }
 
 copy() {
@@ -64,10 +97,10 @@ fail() {
   exit 1
 }
 
-if [ "${1:-}" = --list ]; then
-  list
-  exit 0
-fi
+case ${1:-} in
+  --list) list; exit 0 ;;
+  --toggle-favorite) toggle_favorite "$2"; exit 0 ;;
+esac
 
 # Herdr starts plugin panes without the interactive shell's PATH.
 PATH=$PATH:$HOME/.fzf/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin
@@ -130,11 +163,10 @@ keys='enter: copy path · ctrl-o: open in new tab · alt-o: open in workspace…
 while :; do
   list >"$tmp"
   choose --expect=ctrl-o,alt-o,tab --prompt='project> ' \
-    --header="$keys · tab: browse files" <"$tmp" || exit 0
-  case $sel in
-    '~'/*) dir=$HOME${sel#'~'} ;;
-    *) dir=$sel ;;
-  esac
+    --delimiter='\t' --nth=2.. --tabstop=2 \
+    --bind="ctrl-f:execute-silent(sh $(quote "$self") --toggle-favorite {2..})+reload(sh $(quote "$self") --list)" \
+    --header="$keys · tab: browse files · ctrl-f: favorite" <"$tmp" || exit 0
+  dir=$(expand "${sel#*	}")
   name=${dir##*/}
   path=$dir   # what enter copies
   target=$dir # where a tab opens
