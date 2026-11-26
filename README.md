@@ -7,7 +7,7 @@ Personal Herdr plugins, one per directory.
 | `pane-restore/` | `local.pane-restore` | Restarts configured commands in labelled panes after a Herdr restart |
 | `copy-cwd/` | `local.copy-cwd` | Copies the focused pane's working directory to the clipboard |
 | `process-pane-titles/` | `local.process-pane-titles` | Labels tabs with the focused pane's foreground process name |
-| `project-picker/` | `local.project-picker` | fzf popup over project directories: enter copies the path, ctrl-o opens a tab there |
+| `project-picker/` | `local.project-picker` | fzf popup over project directories: enter copies the path, ctrl-o opens a tab there, tab browses files inside the project |
 
 `herdr-bar` lives in its own repo: `jzyinq/herdr-bar`.
 

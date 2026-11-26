@@ -2,6 +2,9 @@
 # Fuzzy-pick a project directory.
 #   enter   copy its absolute path to the clipboard
 #   ctrl-o  open a new tab in it
+#   tab     pick a file or directory inside it instead: enter copies its
+#           path, ctrl-o opens a tab (a file opens in $EDITOR, default nvim,
+#           with the project as working directory), esc goes back
 # `pick.sh --list` only prints the candidates (newest first).
 set -eu
 
@@ -68,26 +71,77 @@ fi
 PATH=$PATH:$HOME/.fzf/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin
 command -v fzf >/dev/null 2>&1 || fail "fzf not found in PATH"
 
-out=$(list | fzf --expect=ctrl-o --scheme=path --layout=reverse \
-  --prompt='project> ' \
-  --header='enter: copy path · ctrl-o: open in new tab') || exit 0
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
 
-key=$(printf '%s\n' "$out" | sed -n 1p)
-dir=$(printf '%s\n' "$out" | sed -n 2p)
-[ -n "$dir" ] || exit 0
-case $dir in
-  '~'/*) dir=$HOME${dir#'~'} ;;
-esac
-
-case $key in
-  ctrl-o)
-    if [ -n "${HERDR_WORKSPACE_ID:-}" ]; then
-      "$herdr" tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$dir" --focus >/dev/null
+# Files and directories inside project $1, relative to it.
+entries() {
+  (
+    cd "$1" || exit 0
+    if command -v fd >/dev/null 2>&1; then
+      fd --hidden --exclude .git
+    elif command -v fdfind >/dev/null 2>&1; then
+      fdfind --hidden --exclude .git
     else
-      "$herdr" tab create --cwd "$dir" --focus >/dev/null
+      find . -mindepth 1 -name .git -prune -o -print | sed 's|^\./||'
     fi
-    ;;
-  *)
-    copy "$dir"
-    ;;
-esac
+  )
+}
+
+quote() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+# Open a tab in directory $1; with $2, edit that file there.
+open_tab() {
+  if [ -n "${HERDR_WORKSPACE_ID:-}" ]; then
+    json=$("$herdr" tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$1" --focus)
+  else
+    json=$("$herdr" tab create --cwd "$1" --focus)
+  fi
+  [ -n "${2:-}" ] || return 0
+  pane=$(printf '%s' "$json" | jq -r '.result.root_pane.pane_id // empty')
+  [ -n "$pane" ] || fail "could not find the new tab's pane"
+  "$herdr" pane run "$pane" "${EDITOR:-nvim} $(quote "$2")" >/dev/null
+}
+
+# Sets $key and $sel from fzf's --expect output; fails when nothing was picked.
+choose() {
+  out=$(fzf --scheme=path --layout=reverse "$@") || return 1
+  key=$(printf '%s\n' "$out" | sed -n 1p)
+  sel=$(printf '%s\n' "$out" | sed -n 2p)
+  [ -n "$sel" ]
+}
+
+while :; do
+  list >"$tmp"
+  choose --expect=ctrl-o,tab --prompt='project> ' \
+    --header='enter: copy path · ctrl-o: open in new tab · tab: browse files' <"$tmp" || exit 0
+  case $sel in
+    '~'/*) dir=$HOME${sel#'~'} ;;
+    *) dir=$sel ;;
+  esac
+
+  case $key in
+    ctrl-o) open_tab "$dir"; exit 0 ;;
+    tab) ;;
+    *) copy "$dir"; exit 0 ;;
+  esac
+
+  # Second stage: a file or directory inside the project. esc goes back.
+  entries "$dir" >"$tmp"
+  choose --expect=ctrl-o --prompt="${sel##*/}> " \
+    --header='enter: copy path · ctrl-o: open in new tab (files in editor) · esc: back' <"$tmp" || continue
+  path=$dir/${sel%/}
+  case $key in
+    ctrl-o)
+      if [ -d "$path" ]; then
+        open_tab "$path"
+      else
+        open_tab "$dir" "$sel"
+      fi
+      ;;
+    *) copy "$path" ;;
+  esac
+  exit 0
+done
