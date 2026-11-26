@@ -1,10 +1,12 @@
 #!/bin/sh
 # Fuzzy-pick a project directory.
 #   enter   copy its absolute path to the clipboard
-#   ctrl-o  open a new tab in it
-#   tab     pick a file or directory inside it instead: enter copies its
-#           path, ctrl-o opens a tab (a file opens in $EDITOR, default nvim,
-#           with the project as working directory), esc goes back
+#   ctrl-o  open a new tab in it, in the current workspace
+#   alt-o   pick the workspace to open that tab in, or a new workspace named
+#           after the project
+#   tab     pick a file or directory inside it instead; the same keys then
+#           apply to that entry (a file opens in $EDITOR, default nvim, with
+#           the project as working directory), esc goes back
 # `pick.sh --list` only prints the candidates (newest first).
 set -eu
 
@@ -93,17 +95,26 @@ quote() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
 
-# Open a tab in directory $1; with $2, edit that file there.
-open_tab() {
-  if [ -n "${HERDR_WORKSPACE_ID:-}" ]; then
-    json=$("$herdr" tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$1" --focus)
-  else
-    json=$("$herdr" tab create --cwd "$1" --focus)
-  fi
-  [ -n "${2:-}" ] || return 0
+# Open directory $2 in workspace $1; with $3, edit that file there.
+# $1 is a workspace id, "new" for a new workspace labelled $name, or empty
+# for Herdr's focused workspace.
+open_in() {
+  case $1 in
+    new) json=$("$herdr" workspace create --cwd "$2" --label "$name" --focus) ;;
+    '') json=$("$herdr" tab create --cwd "$2" --focus) ;;
+    *) json=$("$herdr" tab create --workspace "$1" --cwd "$2" --focus) ;;
+  esac
+  [ -n "${3:-}" ] || return 0
   pane=$(printf '%s' "$json" | jq -r '.result.root_pane.pane_id // empty')
-  [ -n "$pane" ] || fail "could not find the new tab's pane"
-  "$herdr" pane run "$pane" "${EDITOR:-nvim} $(quote "$2")" >/dev/null
+  [ -n "$pane" ] || fail "could not find the new pane"
+  "$herdr" pane run "$pane" "${EDITOR:-nvim} $(quote "$3")" >/dev/null
+}
+
+# "id<TAB>title" per line: the new-workspace entry, then the open workspaces.
+workspaces() {
+  printf 'new\t+ new workspace "%s"\n' "$name"
+  "$herdr" workspace list |
+    jq -r '.result.workspaces[] | [.workspace_id, "\(.number)  \(.label // "")"] | @tsv'
 }
 
 # Sets $key and $sel from fzf's --expect output; fails when nothing was picked.
@@ -114,33 +125,41 @@ choose() {
   [ -n "$sel" ]
 }
 
+keys='enter: copy path · ctrl-o: open in new tab · alt-o: open in workspace…'
+
 while :; do
   list >"$tmp"
-  choose --expect=ctrl-o,tab --prompt='project> ' \
-    --header='enter: copy path · ctrl-o: open in new tab · tab: browse files' <"$tmp" || exit 0
+  choose --expect=ctrl-o,alt-o,tab --prompt='project> ' \
+    --header="$keys · tab: browse files" <"$tmp" || exit 0
   case $sel in
     '~'/*) dir=$HOME${sel#'~'} ;;
     *) dir=$sel ;;
   esac
+  name=${dir##*/}
+  path=$dir   # what enter copies
+  target=$dir # where a tab opens
+  file=       # what the editor opens there
+
+  if [ "$key" = tab ]; then
+    # A file or directory inside the project. esc goes back.
+    entries "$dir" >"$tmp"
+    choose --expect=ctrl-o,alt-o --prompt="$name> " \
+      --header="$keys · esc: back" <"$tmp" || continue
+    path=$dir/${sel%/}
+    if [ -d "$path" ]; then
+      target=$path
+    else
+      file=$sel
+    fi
+  fi
 
   case $key in
-    ctrl-o) open_tab "$dir"; exit 0 ;;
-    tab) ;;
-    *) copy "$dir"; exit 0 ;;
-  esac
-
-  # Second stage: a file or directory inside the project. esc goes back.
-  entries "$dir" >"$tmp"
-  choose --expect=ctrl-o --prompt="${sel##*/}> " \
-    --header='enter: copy path · ctrl-o: open in new tab (files in editor) · esc: back' <"$tmp" || continue
-  path=$dir/${sel%/}
-  case $key in
-    ctrl-o)
-      if [ -d "$path" ]; then
-        open_tab "$path"
-      else
-        open_tab "$dir" "$sel"
-      fi
+    ctrl-o) open_in "${HERDR_WORKSPACE_ID:-}" "$target" "$file" ;;
+    alt-o)
+      workspaces >"$tmp"
+      choose --expect=alt-o --scheme=default --delimiter='\t' --with-nth=2.. \
+        --prompt='workspace> ' --header='enter: open there · esc: back' <"$tmp" || continue
+      open_in "${sel%%	*}" "$target" "$file"
       ;;
     *) copy "$path" ;;
   esac

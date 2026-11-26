@@ -5,7 +5,8 @@ A popup with a fuzzy list of project directories, newest first.
 | Key | In the project list | In the file list |
 |---|---|---|
 | `enter` | Copy the project's absolute path | Copy the file's or directory's absolute path |
-| `ctrl-o` | Open a new tab in the project | File: new tab in the project with the file open in the editor. Directory: new tab in it |
+| `ctrl-o` | Open a new tab in the project, in the current workspace | File: new tab in the project with the file open in the editor. Directory: new tab in it |
+| `alt-o` | Like `ctrl-o`, but first pick where: an open workspace (new tab there) or a new workspace named after the project directory | Same |
 | `tab` | Switch to the files inside the project | |
 | `esc` | Close | Back to the project list |
 
