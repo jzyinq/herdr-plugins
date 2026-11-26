@@ -26,17 +26,8 @@ herdr plugin install jzyinq/herdr-plugins/project-picker
 Then copy `pane-restore/panes.conf.example` to
 `$(herdr plugin config-dir local.pane-restore)/panes.conf` and edit it.
 
-`project-picker` needs `fzf`. It lists `~/projects/*/*` unless
-`$(herdr plugin config-dir local.project-picker)/dirs.conf` exists (see
-`project-picker/dirs.conf.example`), and needs a key in Herdr's `config.toml`:
-
-```toml
-[[keys.command]]
-key = "prefix+j"
-type = "plugin_action"
-command = "local.project-picker.open"
-description = "project picker"
-```
+`project-picker` needs `fzf`, `jq` and a clipboard tool, plus a key binding:
+see `project-picker/README.md`.
 
 Update later with `herdr plugin update`.
 

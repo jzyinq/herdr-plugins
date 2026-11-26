@@ -70,6 +70,7 @@ fi
 # Herdr starts plugin panes without the interactive shell's PATH.
 PATH=$PATH:$HOME/.fzf/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin
 command -v fzf >/dev/null 2>&1 || fail "fzf not found in PATH"
+command -v jq >/dev/null 2>&1 || fail "jq not found in PATH"
 
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
