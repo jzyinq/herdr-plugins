@@ -1,0 +1,5 @@
+# Copy to "$(herdr plugin config-dir local.project-picker)/dirs.conf".
+# One glob per line; every directory it matches is listed. A leading ~ is
+# your home directory. Without this file the picker lists ~/projects/*/*.
+~/projects/*/*
+~/projects/promil/project-dir/*

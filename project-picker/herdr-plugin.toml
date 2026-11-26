@@ -1,0 +1,22 @@
+id = "local.project-picker"
+name = "Project Picker"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Fuzzy-pick a project directory: copy its path or open a tab in it"
+platforms = ["linux", "macos"]
+
+[[actions]]
+id = "open"
+title = "Open project picker"
+description = "Fuzzy-pick a project directory; enter copies its path, ctrl-o opens a tab in it"
+contexts = ["pane", "workspace", "global"]
+command = ["sh", "-c", "exec \"${HERDR_BIN_PATH:-herdr}\" plugin pane open --plugin local.project-picker --entrypoint picker"]
+
+[[panes]]
+id = "picker"
+title = "Projects"
+description = "Fuzzy-pick a project directory"
+placement = "popup"
+width = "60%"
+height = "60%"
+command = ["sh", "pick.sh"]
