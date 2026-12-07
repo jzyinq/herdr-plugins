@@ -1,7 +1,15 @@
 # copy-pane-link
 
-Copies a link to the focused pane, `herdr://pane/<pane_id>` (e.g.
-`herdr://pane/wQ:p1Y`), to the clipboard and shows a notification.
+Copies a markdown link to the focused pane to the clipboard and shows a
+notification:
+
+```
+[Herdr pane links from Neovim](herdr://pane/wQ:p1Y)
+```
+
+The link text is the pane's label if it has one, else its terminal title (for
+an agent, its task title), else the tab label: one line, at most 60
+characters, with `[ ] \ < > |` escaped.
 
 Neovim's `gx` (in `jzyinq/nvchad-custom`, `lua/custom/herdr_link.lua`) opens
 such a link by focusing that pane's tab and the pane, through the Herdr socket.

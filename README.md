@@ -6,7 +6,7 @@ Personal Herdr plugins, one per directory.
 |---|---|---|
 | `pane-restore/` | `local.pane-restore` | Restarts configured commands in labelled panes after a Herdr restart |
 | `copy-cwd/` | `local.copy-cwd` | Copies the focused pane's working directory to the clipboard |
-| `copy-pane-link/` | `local.copy-pane-link` | Copies a `herdr://pane/<id>` link to the focused pane; Neovim's `gx` jumps back to it |
+| `copy-pane-link/` | `local.copy-pane-link` | Copies a markdown link (`[pane name](herdr://pane/<id>)`) to the focused pane; Neovim's `gx` jumps back to it |
 | `process-pane-titles/` | `local.process-pane-titles` | Labels tabs with the focused pane's foreground process name |
 | `project-picker/` | `local.project-picker` | fzf popup over project directories: enter copies the path, ctrl-o opens a tab there, alt-o opens it in a chosen or new workspace, tab browses files inside the project |
 

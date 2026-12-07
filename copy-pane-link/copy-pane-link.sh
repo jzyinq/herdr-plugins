@@ -12,7 +12,20 @@ fi
 [ -n "$pane" ] || exit 1
 
 # Pane IDs (e.g. wQ:p1Y) last as long as the Herdr server; a link can go stale after a restart.
-link="herdr://pane/$pane"
+url="herdr://pane/$pane"
+
+# Link text: the pane's own label, else its terminal title (an agent's task title), else the tab label.
+pane_json=$(herdr pane get "$pane" 2>/dev/null || true)
+name=$(printf '%s' "$pane_json" | jq -r '.result.pane | (.label // "") as $l | if $l != "" then $l else (.terminal_title_stripped // "") end' 2>/dev/null || true)
+if [ -z "$name" ]; then
+  tab=$(printf '%s' "$pane_json" | jq -r '.result.pane.tab_id // empty' 2>/dev/null || true)
+  [ -z "$tab" ] || name=$(herdr tab get "$tab" 2>/dev/null | jq -r '.result.tab.label // empty' || true)
+fi
+[ -n "$name" ] || name=$pane
+
+# One line, at most 60 characters, with markdown's link syntax escaped so the title cannot end the link early.
+name=$(printf '%s' "$name" | jq -Rrs 'gsub("[[:space:][:cntrl:]]+"; " ") | sub("^ "; "") | sub(" $"; "") | .[0:60] | gsub("(?<c>[][\\\\<>|])"; "\\\(.c)")')
+link="[$name]($url)"
 
 if command -v pbcopy >/dev/null 2>&1; then
   printf '%s' "$link" | pbcopy
