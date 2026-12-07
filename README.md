@@ -6,6 +6,7 @@ Personal Herdr plugins, one per directory.
 |---|---|---|
 | `pane-restore/` | `local.pane-restore` | Restarts configured commands in labelled panes after a Herdr restart |
 | `copy-cwd/` | `local.copy-cwd` | Copies the focused pane's working directory to the clipboard |
+| `copy-pane-link/` | `local.copy-pane-link` | Copies a `herdr://pane/<id>` link to the focused pane; Neovim's `gx` jumps back to it |
 | `process-pane-titles/` | `local.process-pane-titles` | Labels tabs with the focused pane's foreground process name |
 | `project-picker/` | `local.project-picker` | fzf popup over project directories: enter copies the path, ctrl-o opens a tab there, alt-o opens it in a chosen or new workspace, tab browses files inside the project |
 
@@ -19,12 +20,15 @@ Needs GitHub access to this private repo (`gh auth login`; git uses
 ```sh
 herdr plugin install jzyinq/herdr-plugins/pane-restore
 herdr plugin install jzyinq/herdr-plugins/copy-cwd
+herdr plugin install jzyinq/herdr-plugins/copy-pane-link
 herdr plugin install jzyinq/herdr-plugins/process-pane-titles
 herdr plugin install jzyinq/herdr-plugins/project-picker
 ```
 
 Then copy `pane-restore/panes.conf.example` to
 `$(herdr plugin config-dir local.pane-restore)/panes.conf` and edit it.
+
+`copy-pane-link` needs a key binding: see `copy-pane-link/README.md`.
 
 `project-picker` needs `fzf`, `jq` and a clipboard tool, plus a key binding:
 see `project-picker/README.md`.

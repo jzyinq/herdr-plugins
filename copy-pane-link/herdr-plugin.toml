@@ -1,0 +1,13 @@
+id = "local.copy-pane-link"
+name = "Copy Pane Link"
+version = "0.1.0"
+min_herdr_version = "0.7.0"
+description = "Copies a herdr://pane/<id> link to the focused pane, for jumping back to it from Neovim"
+platforms = ["linux", "macos"]
+
+[[actions]]
+id = "copy"
+title = "Copy pane link"
+description = "Copy a herdr://pane/<id> link to the focused pane to the clipboard"
+contexts = ["pane", "workspace", "global"]
+command = ["sh", "copy-pane-link.sh"]
