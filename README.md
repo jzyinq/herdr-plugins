@@ -30,8 +30,9 @@ Then copy `pane-restore/panes.conf.example` to
 
 `copy-pane-link` needs a key binding: see `copy-pane-link/README.md`.
 
-`project-picker` needs `fzf`, `jq` and a clipboard tool, plus a key binding:
-see `project-picker/README.md`.
+`project-picker` needs `fzf` and `jq`, plus a key binding: see
+`project-picker/README.md`. Copies go out as OSC 52, so no clipboard tool is
+required when the Herdr server runs headless (e.g. a box reached over SSH).
 
 Update later with `herdr plugin update`.
 

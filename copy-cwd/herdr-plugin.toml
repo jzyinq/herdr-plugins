@@ -1,8 +1,8 @@
 id = "local.copy-cwd"
 name = "Copy Pane CWD"
-version = "0.1.0"
-min_herdr_version = "0.7.0"
-description = "Copies the focused pane's working directory to the clipboard"
+version = "0.2.0"
+min_herdr_version = "0.9.0"
+description = "Copies the focused pane's working directory to the clipboard, over SSH included"
 platforms = ["linux", "macos"]
 
 [[actions]]
@@ -10,4 +10,13 @@ id = "copy"
 title = "Copy pane working directory"
 description = "Copy the focused pane's current working directory to the clipboard"
 contexts = ["pane", "workspace", "global"]
-command = ["sh", "copy-cwd.sh"]
+command = ["sh", "copy-cwd.sh", "dispatch"]
+
+[[panes]]
+id = "copy"
+title = "Copy Pane CWD"
+description = "Emits the directory as OSC 52 so Herdr can hand it to the attached terminal"
+placement = "popup"
+width = 60
+height = 4
+command = ["sh", "copy-cwd.sh", "copy"]

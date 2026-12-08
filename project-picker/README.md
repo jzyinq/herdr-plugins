@@ -21,19 +21,24 @@ Required:
 | Herdr 0.9 or newer | popup panes | | |
 | `fzf` 0.31 or newer | the picker | `apt install fzf` (24.04 or newer; older releases ship too old a version, install from [junegunn/fzf](https://github.com/junegunn/fzf)) | `brew install fzf` |
 | `jq` | reading Herdr's replies | `apt install jq` | `brew install jq` |
-| a clipboard tool | `enter` | X11: `apt install xclip` (or `xsel`). Wayland: `apt install wl-clipboard` | built in (`pbcopy`) |
+
+`enter` copies via OSC 52, which Herdr relays to the attached terminal, so no
+clipboard tool is needed — the copy lands on the machine the terminal runs on
+even over SSH. Your terminal must accept OSC 52 writes (kitty, foot, wezterm,
+iTerm2 and recent Windows Terminal do; xterm needs `allowExternalProtocols`).
 
 Optional:
 
 | Tool | Used for | Ubuntu / Debian | macOS |
 |---|---|---|---|
+| a clipboard tool | also filling the *server-side* clipboard when Herdr runs on a desktop session: OSC 52 alone leaves a headless server untouched | X11: `apt install xclip` (or `xsel`). Wayland: `apt install wl-clipboard` | built in (`pbcopy`) |
 | `fd` | The file list: respects `.gitignore`. Without it the picker uses `find` and lists ignored files too | `apt install fd-find` (the binary is `fdfind`; both names work) | `brew install fd` |
 | `nvim` | `ctrl-o` on a file. Set `$EDITOR` to use another editor | `apt install neovim` | `brew install neovim` |
 
-Everything on Ubuntu in one go (X11):
+Everything on Ubuntu in one go:
 
 ```sh
-sudo apt install fzf jq xclip fd-find neovim
+sudo apt install fzf jq fd-find neovim
 ```
 
 The picker looks for the tools in Herdr's `PATH`, then in `~/.fzf/bin`,

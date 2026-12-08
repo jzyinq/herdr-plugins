@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fuzzy-pick a project directory.
-#   enter   copy its absolute path to the clipboard
+#   enter   copy its absolute path to the clipboard (OSC 52, works over SSH)
 #   ctrl-o  open a new tab in it, in the current workspace
 #   alt-o   pick the workspace to open that tab in, or a new workspace named
 #           after the project
@@ -76,18 +76,22 @@ toggle_favorite() {
 }
 
 copy() {
+  # OSC 52 first: Herdr relays it from this popup's output to the attached
+  # terminal, so the copy lands on the terminal's clipboard even when the
+  # Herdr server runs headless behind SSH.
+  printf '\033]52;c;%s\007' "$(printf '%s' "$1" | base64 | tr -d '\n')"
+  # The local clipboard tools are only a best-effort addition for sessions
+  # running where a clipboard exists.
   # setsid: xclip and wl-copy keep serving the selection after the popup's
   # terminal is gone.
   if command -v pbcopy >/dev/null 2>&1; then
-    printf '%s' "$1" | pbcopy
+    printf '%s' "$1" | pbcopy || true
   elif [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
-    printf '%s' "$1" | setsid -w wl-copy
+    printf '%s' "$1" | setsid -w wl-copy || true
   elif command -v xclip >/dev/null 2>&1; then
-    printf '%s' "$1" | setsid -w xclip -selection clipboard >/dev/null 2>&1
+    printf '%s' "$1" | setsid -w xclip -selection clipboard >/dev/null 2>&1 || true
   elif command -v xsel >/dev/null 2>&1; then
-    printf '%s' "$1" | setsid -w xsel --clipboard --input
-  else
-    fail "no clipboard tool found (pbcopy, wl-copy, xclip, xsel)"
+    printf '%s' "$1" | setsid -w xsel --clipboard --input || true
   fi
 }
 
