@@ -17,7 +17,9 @@ such a link by focusing that pane's tab and the pane, through the Herdr socket.
 Pane IDs last as long as the Herdr server: after a server restart an old link
 points nowhere.
 
-Needs `jq` and a clipboard tool (`pbcopy`, `wl-copy`, `xclip` or `xsel`).
+Needs `jq`. The copy rides out as OSC 52 through a pane, so it works over SSH
+without any clipboard tool; `pbcopy`, `wl-copy`, `xclip` or `xsel` on the
+server fill that machine's own clipboard too when Herdr runs on a desktop.
 
 ## Key binding
 
