@@ -168,14 +168,17 @@ choose() {
   [ -n "$sel" ]
 }
 
-keys='alt-enter: cd there in the focused pane · enter: copy path · ctrl-o: open in new tab · alt-o: open in workspace…'
+# Two-line legend; a single line is truncated in the popup's 60% width.
+keys='enter: copy · alt-enter: cd in focused pane · tab: files'
+keys2='ctrl-o: new tab · alt-o: pick workspace · ctrl-f: favorite'
 
 while :; do
   list >"$tmp"
   choose --expect=alt-enter,ctrl-o,alt-o,tab --prompt='project> ' \
     --delimiter='\t' --nth=2.. --tabstop=2 \
     --bind="ctrl-f:execute-silent(sh $(quote "$self") --toggle-favorite {2..})+reload(sh $(quote "$self") --list)" \
-    --header="$keys · tab: browse files · ctrl-f: favorite" <"$tmp" || exit 0
+    --header="$keys
+$keys2" <"$tmp" || exit 0
   dir=$(expand "${sel#*	}")
   name=${dir##*/}
   path=$dir   # what enter copies
@@ -187,7 +190,8 @@ while :; do
     # A file or directory inside the project. esc goes back.
     entries "$dir" >"$tmp"
     choose --expect=alt-enter,ctrl-o,alt-o --prompt="$name> " \
-      --header="$keys · esc: back" <"$tmp" || continue
+      --header='enter: copy · alt-enter: cd in focused pane · esc: back
+ctrl-o: new tab · alt-o: pick workspace' <"$tmp" || continue
     path=$dir/${sel%/}
     if [ -d "$path" ]; then
       target=$path
