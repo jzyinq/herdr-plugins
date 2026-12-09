@@ -1,9 +1,10 @@
 #!/bin/sh
 # Fuzzy-pick a project directory.
-#   enter   copy its absolute path to the clipboard (OSC 52, works over SSH)
-#   ctrl-o  open a new tab in it, in the current workspace
-#   alt-o   pick the workspace to open that tab in, or a new workspace named
-#           after the project
+#   enter      copy its absolute path to the clipboard (OSC 52, works over SSH)
+#   alt-enter  cd to it in the pane that was focused when the popup opened
+#   ctrl-o     open a new tab in it, in the current workspace
+#   alt-o      pick the workspace to open that tab in, or a new workspace named
+#              after the project
 #   tab     pick a file or directory inside it instead; the same keys then
 #           apply to that entry (a file opens in $EDITOR, default nvim, with
 #           the project as working directory), esc goes back
@@ -114,6 +115,11 @@ command -v jq >/dev/null 2>&1 || fail "jq not found in PATH"
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
+# The tiled pane that was focused when this popup opened; the popup itself
+# is not a pane, its context JSON carries the caller's focused pane.
+origin=$(printf '%s' "${HERDR_PLUGIN_CONTEXT_JSON:-}" |
+  jq -r '.focused_pane_id // empty' 2>/dev/null || true)
+
 # Files and directories inside project $1, relative to it.
 entries() {
   (
@@ -162,11 +168,11 @@ choose() {
   [ -n "$sel" ]
 }
 
-keys='enter: copy path · ctrl-o: open in new tab · alt-o: open in workspace…'
+keys='alt-enter: cd there in the focused pane · enter: copy path · ctrl-o: open in new tab · alt-o: open in workspace…'
 
 while :; do
   list >"$tmp"
-  choose --expect=ctrl-o,alt-o,tab --prompt='project> ' \
+  choose --expect=alt-enter,ctrl-o,alt-o,tab --prompt='project> ' \
     --delimiter='\t' --nth=2.. --tabstop=2 \
     --bind="ctrl-f:execute-silent(sh $(quote "$self") --toggle-favorite {2..})+reload(sh $(quote "$self") --list)" \
     --header="$keys · tab: browse files · ctrl-f: favorite" <"$tmp" || exit 0
@@ -174,22 +180,29 @@ while :; do
   name=${dir##*/}
   path=$dir   # what enter copies
   target=$dir # where a tab opens
+  cddir=$dir  # where alt-enter cd's
   file=       # what the editor opens there
 
   if [ "$key" = tab ]; then
     # A file or directory inside the project. esc goes back.
     entries "$dir" >"$tmp"
-    choose --expect=ctrl-o,alt-o --prompt="$name> " \
+    choose --expect=alt-enter,ctrl-o,alt-o --prompt="$name> " \
       --header="$keys · esc: back" <"$tmp" || continue
     path=$dir/${sel%/}
     if [ -d "$path" ]; then
       target=$path
+      cddir=$path
     else
       file=$sel
+      cddir=$(dirname "$path") # cd goes to the directory holding the file
     fi
   fi
 
   case $key in
+    alt-enter)
+      [ -n "$origin" ] || fail "no pane was focused when the picker opened"
+      "$herdr" pane run "$origin" "cd $(quote "$cddir")" >/dev/null
+      ;;
     ctrl-o) open_in "${HERDR_WORKSPACE_ID:-}" "$target" "$file" ;;
     alt-o)
       workspaces >"$tmp"

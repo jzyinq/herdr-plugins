@@ -6,11 +6,20 @@ the rest, each group newest first.
 | Key | In the project list | In the file list |
 |---|---|---|
 | `enter` | Copy the project's absolute path | Copy the file's or directory's absolute path |
+| `alt-enter` | `cd` to the project in the pane that was focused when the popup opened | `cd` to the picked directory, or to the directory holding the picked file |
 | `ctrl-o` | Open a new tab in the project, in the current workspace | File: new tab in the project with the file open in the editor. Directory: new tab in it |
 | `alt-o` | Like `ctrl-o`, but first pick where: an open workspace (new tab there) or a new workspace named after the project directory | Same |
 | `tab` | Switch to the files inside the project | |
 | `ctrl-f` | Toggle the project as a favorite | |
 | `esc` | Close | Back to the project list |
+
+`alt-enter` types `cd <dir>` into the focused pane through `herdr pane run`,
+so it only does something useful when a shell prompt owns that pane's
+foreground; in an agent pane the text goes to the agent instead.
+
+`ctrl+enter` would be the natural key, but Herdr delivers it to a pane as a
+plain Enter unless the pane's app requests kitty keyboard input, which fzf
+never does — `alt+enter` is the closest chord a pane can tell apart.
 
 ## Requirements
 
