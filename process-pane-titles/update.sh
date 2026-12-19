@@ -4,6 +4,7 @@ set -eu
 socket=${HERDR_SOCKET_PATH:?HERDR_SOCKET_PATH is required}
 state_dir=${HERDR_PLUGIN_STATE_DIR:-${TMPDIR:-/tmp}/herdr-process-pane-titles}
 cache="$state_dir/titles"
+tab=$(printf '\t')
 mkdir -p "$state_dir"
 touch "$cache"
 
@@ -18,11 +19,11 @@ panes=$(request pane.list '{}' 2>/dev/null || true)
 
 printf '%s\n' "$panes" |
     jq -r '(.result.panes // .result // [])[] | [.tab_id, .pane_id, (.focused // false)] | @tsv' |
-while IFS='\t' read -r tab_id pane_id focused; do
+while IFS=$tab read -r tab_id pane_id focused; do
     [ "$focused" = "true" ] || continue
     [ -n "$tab_id" ] && [ -n "$pane_id" ] || continue
 
-process_json=$(request pane.process_info "{\"pane_id\":\"$pane_id\"}" 2>/dev/null || true)
+    process_json=$(request pane.process_info "{\"pane_id\":\"$pane_id\"}" 2>/dev/null || true)
     process_name=$(printf '%s' "$process_json" |
         jq -r '(.result.process_info.foreground_processes // .result.foreground_processes // .result.processes // []) | .[0] // {} | (.name // .command // .argv[0] // "") | split("/")[-1] | split(" ")[0]' 2>/dev/null || true)
     [ -n "$process_name" ] && [ "$process_name" != "null" ] || continue
