@@ -11,8 +11,9 @@ The link text is the pane's label if it has one, else its terminal title (for
 an agent, its task title), else the tab label: one line, at most 60
 characters, with `[ ] \ < > |` escaped.
 
-Neovim's `gx` (in `jzyinq/nvchad-custom`, `lua/custom/herdr_link.lua`) opens
-such a link by focusing that pane's tab and the pane, through the Herdr socket.
+The link is meant for notes: an editor can open it by focusing that pane
+through the Herdr socket. The handler for `herdr://` links, for example for
+Neovim's `gx`, is not part of this plugin.
 
 Pane IDs last as long as the Herdr server: after a server restart an old link
 points nowhere.
@@ -20,6 +21,12 @@ points nowhere.
 Needs `jq`. The copy rides out as OSC 52 through a pane, so it works over SSH
 without any clipboard tool; `pbcopy`, `wl-copy`, `xclip` or `xsel` on the
 server fill that machine's own clipboard too when Herdr runs on a desktop.
+
+## Install
+
+```sh
+herdr plugin install jzyinq/herdr-plugins/copy-pane-link
+```
 
 ## Key binding
 

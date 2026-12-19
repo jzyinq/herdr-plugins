@@ -1,0 +1,35 @@
+# Lints every plugin on each push and pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Plugin manifests are valid and complete
+        run: |
+          python3 - <<'PY'
+          import pathlib, tomllib
+          for path in sorted(pathlib.Path('.').glob('*/herdr-plugin.toml')):
+              plugin = tomllib.loads(path.read_text())
+              assert plugin['id'] == f'local.{path.parent.name}', f"{path}: unexpected id {plugin['id']}"
+              assert plugin['version'] and plugin['description'], f'{path}: version or description missing'
+              assert (path.parent / 'README.md').is_file(), f'{path.parent}: README.md missing'
+              print('ok', path, plugin['version'])
+          PY
+
+      - name: ShellCheck
+        run: shellcheck --version && shellcheck */*.sh
+
+      # Indentation settings come from .editorconfig.
+      - name: shfmt
+        if: always()
+        run: go run mvdan.cc/sh/v3/cmd/shfmt@v3.15.0 -d .

@@ -1,49 +1,57 @@
 # herdr-plugins
 
-Personal Herdr plugins, one per directory.
+Small plugins for Herdr, written in plain shell. Each one lives in its own
+directory and is installed on its own.
 
-| Directory | Plugin ID | What it does |
+Part of [inq.pm](https://inq.pm).
+
+| Plugin | What it does | Needs |
 |---|---|---|
-| `pane-restore/` | `local.pane-restore` | Restarts configured commands in labelled panes after a Herdr restart |
-| `copy-cwd/` | `local.copy-cwd` | Copies the focused pane's working directory to the clipboard |
-| `copy-pane-link/` | `local.copy-pane-link` | Copies a markdown link (`[pane name](herdr://pane/<id>)`) to the focused pane; Neovim's `gx` jumps back to it |
-| `process-pane-titles/` | `local.process-pane-titles` | Labels tabs with the focused pane's foreground process name |
-| `project-picker/` | `local.project-picker` | fzf popup over project directories: enter copies the path, alt-enter cd's to it in the focused pane, ctrl-o opens a tab there, alt-o opens it in a chosen or new workspace, tab browses files inside the project |
+| [`pane-restore`](pane-restore/README.md) | Restarts configured commands in labelled panes after a Herdr restart | `bash` 4+, `jq` |
+| [`project-picker`](project-picker/README.md) | fzf popup over your project directories: copy the path, `cd` to it, open it in a tab or workspace, or browse its files | `fzf`, `jq` |
+| [`copy-cwd`](copy-cwd/README.md) | Copies the focused pane's working directory to the clipboard | `jq` |
+| [`copy-pane-link`](copy-pane-link/README.md) | Copies a markdown link (`[pane name](herdr://pane/<id>)`) to the focused pane | `jq` |
+| [`process-pane-titles`](process-pane-titles/README.md) | Names each tab after the process in its focused pane | `jq`, `socat` |
 
-`herdr-bar` lives in its own repo: `jzyinq/herdr-bar`.
+All of them run on Linux and macOS. `process-pane-titles` needs Herdr 0.7 or
+newer, the others 0.9 or newer.
 
-## Install on a new machine
+## Install
 
-Needs GitHub access to this private repo (`gh auth login`; git uses
-`gh auth git-credential`).
+Install the ones you want:
 
 ```sh
 herdr plugin install jzyinq/herdr-plugins/pane-restore
+herdr plugin install jzyinq/herdr-plugins/project-picker
 herdr plugin install jzyinq/herdr-plugins/copy-cwd
 herdr plugin install jzyinq/herdr-plugins/copy-pane-link
 herdr plugin install jzyinq/herdr-plugins/process-pane-titles
-herdr plugin install jzyinq/herdr-plugins/project-picker
 ```
 
-Then copy `pane-restore/panes.conf.example` to
-`$(herdr plugin config-dir local.pane-restore)/panes.conf` and edit it.
+Each plugin's README covers its configuration and key binding. Update later
+with `herdr plugin update`.
 
-`copy-pane-link` needs a key binding: see `copy-pane-link/README.md`.
-
-`project-picker` needs `fzf` and `jq`, plus a key binding: see
-`project-picker/README.md`. Copies go out as OSC 52, so no clipboard tool is
-required when the Herdr server runs headless (e.g. a box reached over SSH).
-
-Update later with `herdr plugin update`.
+See also [herdr-bar](https://github.com/jzyinq/herdr-bar), which has its own
+repository.
 
 ## Development
 
-On the main machine the plugins are linked from this checkout, so edits apply
-immediately:
+Link a plugin from a clone, so edits apply right away:
 
 ```sh
-herdr plugin link ~/projects/private/herdr-plugins/<dir>
+herdr plugin link /path/to/herdr-plugins/<plugin>
 ```
 
-Every change, and every new plugin (as a new directory), is committed and
-pushed here.
+CI runs these checks on every push and pull request:
+
+```sh
+shellcheck */*.sh
+shfmt -d .
+```
+
+Each plugin has its own version in its `herdr-plugin.toml`; raise it when the
+plugin changes.
+
+## License
+
+[MIT](LICENSE)

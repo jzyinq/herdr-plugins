@@ -53,6 +53,12 @@ sudo apt install fzf jq fd-find neovim
 The picker looks for the tools in Herdr's `PATH`, then in `~/.fzf/bin`,
 `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`.
 
+## Install
+
+```sh
+herdr plugin install jzyinq/herdr-plugins/project-picker
+```
+
 ## Configure
 
 Without a config the picker lists `~/projects/*/*`. To change that, list globs

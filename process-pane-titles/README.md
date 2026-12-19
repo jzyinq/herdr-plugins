@@ -16,17 +16,14 @@ to provide JSON output flags.
 
 ## Install
 
-Make the scripts executable and link the plugin:
-
 ```sh
-chmod +x start.sh refresh.sh watch.sh update.sh
-herdr plugin link /path/to/herdr-process-pane-titles
+herdr plugin install jzyinq/herdr-plugins/process-pane-titles   # or, for development:
+herdr plugin link /path/to/herdr-plugins/process-pane-titles
 ```
 
 The plugin polls every two seconds because foreground-process changes are not
-currently exposed as a dedicated plugin event. It reports titles as metadata,
-so an explicit title from another source can take precedence depending on the
-Herdr version and renderer.
+currently exposed as a dedicated plugin event. It renames the tab itself, so a
+name you gave a tab by hand is replaced when its foreground process changes.
 
 Unlink it with:
 

@@ -15,7 +15,7 @@ It retries for up to 90 seconds while panes are being restored.
 ## Requirements
 
 - Herdr 0.9 or newer
-- `bash`, `jq`
+- `bash` 4 or newer (macOS ships 3.2: `brew install bash`), `jq`
 
 ## Configure
 
