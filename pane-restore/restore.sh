@@ -14,33 +14,45 @@ herdr=${HERDR_BIN_PATH:-herdr}
 conf=${2:-${HERDR_PLUGIN_CONFIG_DIR:-$("$herdr" plugin config-dir local.pane-restore 2>/dev/null)}/panes.conf}
 
 log() { printf '%s [pane-restore] %s\n' "$(date '+%F %T')" "$*"; }
-trim() { local s=$1; s=${s#"${s%%[![:space:]]*}"}; printf '%s' "${s%"${s##*[![:space:]]}"}"; }
+trim() {
+    local s=$1
+    s=${s#"${s%%[![:space:]]*}"}
+    printf '%s' "${s%"${s##*[![:space:]]}"}"
+}
 
-[[ -r $conf ]] || { log "no config at $conf (copy panes.conf.example there)"; exit 0; }
+[[ -r $conf ]] || {
+    log "no config at $conf (copy panes.conf.example there)"
+    exit 0
+}
 
 declare -a labels procs cmds
 while IFS='|' read -r label proc cmd; do
     label=$(trim "$label")
     [[ -z $label || $label == \#* ]] && continue
-    labels+=("$label"); procs+=("$(trim "$proc")"); cmds+=("$(trim "$cmd")")
+    labels+=("$label")
+    procs+=("$(trim "$proc")")
+    cmds+=("$(trim "$cmd")")
 done <"$conf"
-(( ${#labels[@]} )) || { log "no entries in $conf"; exit 0; }
+((${#labels[@]})) || {
+    log "no entries in $conf"
+    exit 0
+}
 
-declare -A done idle_seen
-deadline=$(( SECONDS + timeout ))
+declare -A finished idle_seen
+deadline=$((SECONDS + timeout))
 log "start: ${labels[*]} (timeout ${timeout}s)"
 
-while (( SECONDS < deadline )); do
+while ((SECONDS < deadline)); do
     panes=$("$herdr" pane list 2>/dev/null) || panes=''
     pending=0
     for i in "${!labels[@]}"; do
         label=${labels[i]} proc=${procs[i]} cmd=${cmds[i]}
-        [[ -n ${done[$label]:-} ]] && continue
+        [[ -n ${finished[$label]:-} ]] && continue
         pending=1
 
         pane=$(jq -r --arg l "$label" \
             'first(.result.panes[]? | select(.label == $l) | .pane_id) // empty' <<<"$panes" 2>/dev/null)
-        [[ -z $pane ]] && continue   # pane not restored yet
+        [[ -z $pane ]] && continue # pane not restored yet
 
         info=$("$herdr" pane process-info --pane "$pane" 2>/dev/null) || continue
         read -r shell_pid fg_pgid running < <(jq -r --arg p "$proc" '.result.process_info |
@@ -49,7 +61,7 @@ while (( SECONDS < deadline )); do
 
         if [[ $running == true ]]; then
             log "$label ($pane): $proc already running"
-            done[$label]=1
+            finished[$label]=1
         elif [[ $fg_pgid == "$shell_pid" ]]; then
             # Require the shell to be idle on two consecutive polls, so rc files have finished.
             if [[ -n ${idle_seen[$label]:-} ]]; then
@@ -58,7 +70,7 @@ while (( SECONDS < deadline )); do
                 else
                     log "$label ($pane): pane run failed"
                 fi
-                done[$label]=1
+                finished[$label]=1
             else
                 idle_seen[$label]=1
             fi
@@ -66,11 +78,14 @@ while (( SECONDS < deadline )); do
             unset 'idle_seen[$label]'
         fi
     done
-    (( pending )) || { log "all done"; exit 0; }
+    ((pending)) || {
+        log "all done"
+        exit 0
+    }
     sleep 1
 done
 
 for label in "${labels[@]}"; do
-    [[ -z ${done[$label]:-} ]] && log "$label: gave up after ${timeout}s (pane missing or shell busy)"
+    [[ -z ${finished[$label]:-} ]] && log "$label: gave up after ${timeout}s (pane missing or shell busy)"
 done
 exit 0

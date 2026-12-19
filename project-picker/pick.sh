@@ -23,6 +23,8 @@ patterns() {
   if [ -r "$conf" ]; then
     grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$conf" || true
   else
+    # list() expands the tilde.
+    # shellcheck disable=SC2088
     printf '%s\n' '~/projects/*/*'
   fi
 }
@@ -32,7 +34,10 @@ list() {
   IFS='
 '
   set --
-  for pat in $(set -f; patterns); do
+  for pat in $(
+    set -f
+    patterns
+  ); do
     case $pat in
       '~'/*) pat=$HOME${pat#'~'} ;;
     esac
@@ -44,6 +49,7 @@ list() {
   [ $# -gt 0 ] || return 0
   # "mark<TAB>path" per line. Favorites first, then the rest, each group
   # newest first like `ls -t`; a directory matched twice is listed once.
+  # shellcheck disable=SC2012
   ls -1dt -- "$@" | awk -v home="$HOME" -v favs="$favs" '
     BEGIN { while ((getline line < favs) > 0) fav[line] = 1 }
     seen[$0]++ { next }
@@ -103,8 +109,14 @@ fail() {
 }
 
 case ${1:-} in
-  --list) list; exit 0 ;;
-  --toggle-favorite) toggle_favorite "$2"; exit 0 ;;
+  --list)
+    list
+    exit 0
+    ;;
+  --toggle-favorite)
+    toggle_favorite "$2"
+    exit 0
+    ;;
 esac
 
 # Herdr starts plugin panes without the interactive shell's PATH.

@@ -37,7 +37,10 @@ else
   pane_json=$("$herdr" pane current 2>/dev/null || true)
   pane=$(printf '%s' "$pane_json" | jq -r '.result.pane.pane_id // empty' 2>/dev/null || true)
 fi
-[ -n "$pane" ] || { printf 'copy-pane-link: no focused pane\n' >&2; exit 1; }
+[ -n "$pane" ] || {
+  printf 'copy-pane-link: no focused pane\n' >&2
+  exit 1
+}
 
 # Pane IDs (e.g. wQ:p1Y) last as long as the Herdr server; a link can go stale after a restart.
 url="herdr://pane/$pane"
